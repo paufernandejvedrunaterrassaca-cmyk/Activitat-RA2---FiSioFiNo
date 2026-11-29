@@ -60,23 +60,29 @@ public class Controller {
         vista.mostraMissatge("Fins aviat!");
     }
 
-    private void carregarXml() throws Exception {
-        Path ruta = Path.of("pacientes_bluebutton.xml");
+    
+private void carregarXml() throws Exception {
+    
+    Path ruta = Path.of("pacientes_bluebutton.xml");
 
-        for (Pacient pacient : LectorXML.llegirPacients(ruta)) {
+    for (Pacient pacient : LectorXML.llegirPacients(ruta)) {
+        if (gestiopacients.findBydniNie(pacient.getDni()) == null) {
             gestiopacients.CreatePatient(pacient);
         }
+    }
 
-        for (MalaltiaPacient malaltia : LectorXML.llegirMalalties(ruta)) {
-            if (!gestiopacients.findMalaltia(malaltia.getCode())) {
-                gestiopacients.CreateMalaltia(malaltia);
-            }
-            if (!gestiopacients.findMalaltiaPacient(
-                    malaltia.getDniPacient(), malaltia.getCode(), malaltia.getStatus())) {
-                gestiopacients.CreateMalaltiaPacient(malaltia);
-            }
+    for (MalaltiaPacient malaltia : LectorXML.llegirMalalties(ruta)) {
+        if (!gestiopacients.findMalaltia(malaltia.getCode())) {
+            gestiopacients.CreateMalaltia(malaltia);
+        }
+
+        if (!gestiopacients.findMalaltiaPacient(malaltia.getDniPacient(), 
+                            malaltia.getCode(), malaltia.getStatus())) {
+            gestiopacients.CreateMalaltiaPacient(malaltia);
         }
     }
+}
+
 
     private void consultarInfoPersonal() throws Exception {
         String dni = vista.demana("DNI/NIE: ");

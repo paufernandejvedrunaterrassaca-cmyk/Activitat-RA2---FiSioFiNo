@@ -44,37 +44,91 @@ public class GestioPacients {
 
     public boolean CreateMalaltia(MalaltiaPacient mp) throws SQLException {
 
-        boolean malaltiaCreada = false;
+        String sql = "INSERT INTO disease (snomed_code, name) VALUES (?, ?)";
 
-        /**************** HAS DE COMPLETAR EL CODI *******************/
-        
-        return malaltiaCreada;
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, mp.getCode());
+            ps.setString(2, mp.getName());
+            return ps.executeUpdate() > 0;
+        }
     }    
 
     public boolean CreateMalaltiaPacient(MalaltiaPacient mp) throws SQLException {
 
-        boolean malaltiaPacientCreada = false;
+        String sql = "INSERT INTO patient_disease (id_patient, snomed_code, status, treatment) "
+                + "SELECT id_patient, ?, ?, ? FROM patient WHERE nif = ?";
 
-        /**************** HAS DE COMPLETAR EL CODI *******************/
-        
-        return malaltiaPacientCreada;
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, mp.getCode());
+            ps.setString(2, mp.getStatus());
+            ps.setString(3, mp.getTreatment());
+            ps.setString(4, mp.getDniPacient());
+            return ps.executeUpdate() > 0;
+        }
     }    
 
 //Apartat 2: Cerca de pacient per DNI
     public Pacient findBydniNie(String dni_nie) throws SQLException {
-            
-        Pacient p = null;
+        String sql = "SELECT id_patient, given_name, family_name, nif, birth_date, gender, "
+                + "address, city, postal_code, country, telephone, email "
+                + "FROM patient WHERE nif = ?";
 
-        /**************** HAS DE COMPLETAR EL CODI *******************/
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, dni_nie);
 
-        return  p;
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+
+                Pacient pacient = new Pacient();
+                pacient.setIdPatient(rs.getInt("id_patient"));
+                pacient.setGivenName(rs.getString("given_name"));
+                pacient.setFamilyName(rs.getString("family_name"));
+                pacient.setDni(rs.getString("nif"));
+                Date birthDate = rs.getDate("birth_date");
+                pacient.setBirthDate(birthDate == null ? null : birthDate.toLocalDate());
+                pacient.setGender(rs.getString("gender"));
+                pacient.setAddress(rs.getString("address"));
+                pacient.setCity(rs.getString("city"));
+                pacient.setPostalCode(rs.getString("postal_code"));
+                pacient.setCountry(rs.getString("country"));
+                pacient.setTelephone(rs.getString("telephone"));
+                pacient.setEmail(rs.getString("email"));
+                return pacient;
+            }
+        }
     }
 
 //Apartat 3: Malalties del pacient
     public List<MalaltiaPacient> findDiseaseBydniNie(String dni_nie) throws SQLException {
         List<MalaltiaPacient> malaltiespacient = new ArrayList<MalaltiaPacient>();
 
-        /**************** HAS DE COMPLETAR EL CODI *******************/    
+        String sql = "SELECT d.snomed_code, d.name, pd.status, pd.treatment, p.nif "
+                + "FROM patient_disease pd "
+                + "JOIN disease d ON d.snomed_code = pd.snomed_code "
+                + "JOIN patient p ON p.id_patient = pd.id_patient "
+                + "WHERE p.nif = ?";
+
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, dni_nie);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    MalaltiaPacient malaltia = new MalaltiaPacient();
+                    malaltia.setCode(rs.getString("snomed_code"));
+                    malaltia.setName(rs.getString("name"));
+                    malaltia.setStatus(rs.getString("status"));
+                    malaltia.setTreatment(rs.getString("treatment"));
+                    malaltia.setDniPacient(rs.getString("nif"));
+                    malaltiespacient.add(malaltia);
+                }
+            }
+        }
 
         return malaltiespacient;
     }
@@ -83,35 +137,76 @@ public class GestioPacients {
     public List<Pacient> findAllPacients () throws SQLException {
         List<Pacient> pacients = new ArrayList<>();
 
-        /**************** HAS DE COMPLETAR EL CODI *******************/
-        
+        String sql = "SELECT id_patient, given_name, family_name, nif, birth_date, gender, "
+                + "address, city, postal_code, country, telephone, email FROM patient";
+
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Pacient pacient = new Pacient();
+                pacient.setIdPatient(rs.getInt("id_patient"));
+                pacient.setGivenName(rs.getString("given_name"));
+                pacient.setFamilyName(rs.getString("family_name"));
+                pacient.setDni(rs.getString("nif"));
+                Date birthDate = rs.getDate("birth_date");
+                pacient.setBirthDate(birthDate == null ? null : birthDate.toLocalDate());
+                pacient.setGender(rs.getString("gender"));
+                pacient.setAddress(rs.getString("address"));
+                pacient.setCity(rs.getString("city"));
+                pacient.setPostalCode(rs.getString("postal_code"));
+                pacient.setCountry(rs.getString("country"));
+                pacient.setTelephone(rs.getString("telephone"));
+                pacient.setEmail(rs.getString("email"));
+                pacients.add(pacient);
+            }
+        }
+
         return pacients;
     }
 
 //Apartat 5: Modificar l'estat d'una malaltia d'un pacient
     public boolean updateStatus (int idPacient, String snomedCode, String status) throws SQLException {
-        boolean modificat = false;
+        String sql = "UPDATE patient_disease SET status = ? WHERE id_patient = ? AND snomed_code = ?";
 
-        /**************** HAS DE COMPLETAR EL CODI *******************/ 
-
-        return  modificat;
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, status);
+            ps.setInt(2, idPacient);
+            ps.setString(3, snomedCode);
+            return ps.executeUpdate() > 0;
+        }
     }
 
 // funcions i mètodes accesoris i necessaris per saber si s'ha d'insertar o modificar    
     public boolean findMalaltia (String SnomedCode) throws SQLException {
-        boolean esMalaltia = false;
-        
-        /**************** HAS DE COMPLETAR EL CODI *******************/
-        
-        return esMalaltia;
+        String sql = "SELECT 1 FROM disease WHERE snomed_code = ?";
+
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, SnomedCode);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
     }
 
     public boolean findMalaltiaPacient (String dniPacient, String SnomedCode, String status) throws SQLException {
-        boolean esMalaltiaPacient = false;
+        String sql = "SELECT 1 FROM patient_disease pd "
+                + "JOIN patient p ON p.id_patient = pd.id_patient "
+                + "WHERE p.nif = ? AND pd.snomed_code = ? AND pd.status = ?";
 
-        /**************** HAS DE COMPLETAR EL CODI *******************/
-        
-        return esMalaltiaPacient;
+        try (Connection conn = Connexio.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, dniPacient);
+            ps.setString(2, SnomedCode);
+            ps.setString(3, status);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
     }
 
 

@@ -23,7 +23,11 @@ public class GestioPacients {
             ps.setString(1, p.getGivenName());
             ps.setString(2, p.getFamilyName());
             ps.setString(3, p.getDni());
-            ps.setDate(4, Date.valueOf(p.getBirthDate()));
+            if (p.getBirthDate() == null) {
+                ps.setDate(4, null);
+            } else {
+                ps.setDate(4, Date.valueOf(p.getBirthDate()));
+            }
             ps.setString(5, p.getGender());
             ps.setString(6, p.getAddress());
             ps.setString(7, p.getCity());
@@ -178,6 +182,22 @@ public class GestioPacients {
         }
     }
 
+    public boolean updateMalaltiaPacient(MalaltiaPacient mp) throws SQLException {
+        
+        String sql = "UPDATE patient_disease SET status = ?, treatment = ? "
+                + "WHERE id_patient = (SELECT id_patient FROM patient WHERE nif = ?) "
+                + "AND snomed_code = ?";
+
+        try (Connection conn = Connexio.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, mp.getStatus());
+            ps.setString(2, mp.getTreatment());
+            ps.setString(3, mp.getDniPacient());
+            ps.setString(4, mp.getCode());
+            return ps.executeUpdate() > 0;
+        }
+    }
+
 // funcions i mètodes accesoris i necessaris per saber si s'ha d'insertar o modificar    
     public boolean findMalaltia (String SnomedCode) throws SQLException {
         String sql = "SELECT 1 FROM disease WHERE snomed_code = ?";
@@ -192,13 +212,14 @@ public class GestioPacients {
         }
     }
 
-    public boolean findMalaltiaPacient (String dniPacient, String SnomedCode, String status) throws SQLException {
+    public boolean findMalaltiaPacient(String dniPacient, String SnomedCode, String status) throws SQLException {
+        
         String sql = "SELECT 1 FROM patient_disease pd "
                 + "JOIN patient p ON p.id_patient = pd.id_patient "
                 + "WHERE p.nif = ? AND pd.snomed_code = ? AND pd.status = ?";
 
         try (Connection conn = Connexio.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+            PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, dniPacient);
             ps.setString(2, SnomedCode);
             ps.setString(3, status);
@@ -208,6 +229,4 @@ public class GestioPacients {
             }
         }
     }
-
-
 }

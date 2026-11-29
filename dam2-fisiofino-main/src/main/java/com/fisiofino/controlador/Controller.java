@@ -61,28 +61,29 @@ public class Controller {
     }
 
     
-private void carregarXml() throws Exception {
     
-    Path ruta = Path.of("pacientes_bluebutton.xml");
+    private void carregarXml() throws Exception {
+        Path ruta = Path.of("pacientes_bluebutton.xml");
 
-    for (Pacient pacient : LectorXML.llegirPacients(ruta)) {
-        if (gestiopacients.findBydniNie(pacient.getDni()) == null) {
-            gestiopacients.CreatePatient(pacient);
+        for (Pacient pacient : LectorXML.llegirPacients(ruta)) {
+            if (gestiopacients.findBydniNie(pacient.getDni()) == null) {
+                gestiopacients.CreatePatient(pacient);
+            }
+        }
+
+        for (MalaltiaPacient malaltia : LectorXML.llegirMalalties(ruta)) {
+            if (!gestiopacients.findMalaltia(malaltia.getCode())) {
+                gestiopacients.CreateMalaltia(malaltia);
+            }
+
+            if (gestiopacients.findMalaltiaPacient(
+                    malaltia.getDniPacient(), malaltia.getCode(), "Activo")) {
+                gestiopacients.updateMalaltiaPacient(malaltia);
+            } else if (!gestiopacients.updateMalaltiaPacient(malaltia)) {
+                gestiopacients.CreateMalaltiaPacient(malaltia);
+            }
         }
     }
-
-    for (MalaltiaPacient malaltia : LectorXML.llegirMalalties(ruta)) {
-        if (!gestiopacients.findMalaltia(malaltia.getCode())) {
-            gestiopacients.CreateMalaltia(malaltia);
-        }
-
-        if (!gestiopacients.findMalaltiaPacient(malaltia.getDniPacient(), 
-                            malaltia.getCode(), malaltia.getStatus())) {
-            gestiopacients.CreateMalaltiaPacient(malaltia);
-        }
-    }
-}
-
 
     private void consultarInfoPersonal() throws Exception {
         String dni = vista.demana("DNI/NIE: ");
@@ -103,12 +104,19 @@ private void carregarXml() throws Exception {
     }
 
     private void modificarEstat() throws Exception {
+    
         String dni = vista.demana("DNI/NIE: ");
-        String codi = vista.demana("Codi SNOMED: ");
-        String estat = vista.demana("Nou estat: ");
-        Pacient pacient = gestiopacients.findBydniNie(dni);
-        if (pacient != null) {
-            gestiopacients.updateStatus(pacient.getIdPatient(), codi, estat);
-        }
+    String codi = vista.demana("Codi SNOMED: ");
+    String estat = vista.demana("Nou estat: ");
+
+    Pacient pacient = gestiopacients.findBydniNie(dni);
+
+    if (pacient == null) {
+        vista.mostraError("Pacient no trobat");
+    } else if (gestiopacients.updateStatus(pacient.getIdPatient(), codi, estat)) {
+        vista.mostraMissatge("Estat modificat correctament");
+    } else {
+        vista.mostraError("No s'ha pogut modificar l'estat");
     }
+}
 }

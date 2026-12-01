@@ -26,9 +26,13 @@ public class Controller {
 
         while (!sortir) {
             vista.MenuOpcions();
+
             try {
                 String opcio = vista.demanaOpcio();
-                if (opcio == null) break;
+
+                if (opcio == null) {
+                    break;
+                }
 
                 switch (opcio.toUpperCase()) {
                     case "1":
@@ -46,9 +50,13 @@ public class Controller {
                     case "5":
                         modificarEstat();
                         break;
-                    case "X": sortir = true;                break;
-                    default:  vista.mostraError("Opció no vàlida");
+                    case "X":
+                        sortir = true;
+                        break;
+                    default:
+                        vista.mostraError("Opció no vàlida");
                 }
+
             } catch (IOException e) {
                 vista.mostraError("Error de lectura: " + e.getMessage());
                 sortir = true;
@@ -56,12 +64,10 @@ public class Controller {
                 vista.mostraError(e.toString());
             }
         }
-        
+
         vista.mostraMissatge("Fins aviat!");
     }
 
-    
-    
     private void carregarXml() throws Exception {
         Path ruta = Path.of("pacientes_bluebutton.xml");
 
@@ -72,14 +78,12 @@ public class Controller {
         }
 
         for (MalaltiaPacient malaltia : LectorXML.llegirMalalties(ruta)) {
+
             if (!gestiopacients.findMalaltia(malaltia.getCode())) {
                 gestiopacients.CreateMalaltia(malaltia);
             }
 
-            if (gestiopacients.findMalaltiaPacient(
-                    malaltia.getDniPacient(), malaltia.getCode(), "Activo")) {
-                gestiopacients.updateMalaltiaPacient(malaltia);
-            } else if (!gestiopacients.updateMalaltiaPacient(malaltia)) {
+            if (!gestiopacients.updateMalaltiaPacient(malaltia)) {
                 gestiopacients.CreateMalaltiaPacient(malaltia);
             }
         }
@@ -87,15 +91,22 @@ public class Controller {
 
     private void consultarInfoPersonal() throws Exception {
         String dni = vista.demana("DNI/NIE: ");
+
         Pacient pacient = gestiopacients.findBydniNie(dni);
+
         if (pacient != null) {
             vista.mostraPacient(pacient);
+        } else {
+            vista.mostraError("Pacient no trobat");
         }
     }
 
     private void consultarInfoMedica() throws Exception {
         String dni = vista.demana("DNI/NIE: ");
-        List<MalaltiaPacient> malalties = gestiopacients.findDiseaseBydniNie(dni);
+
+        List<MalaltiaPacient> malalties =
+                gestiopacients.findDiseaseBydniNie(dni);
+
         vista.mostraMalaltiesPacient(malalties);
     }
 
@@ -104,19 +115,22 @@ public class Controller {
     }
 
     private void modificarEstat() throws Exception {
-    
         String dni = vista.demana("DNI/NIE: ");
-    String codi = vista.demana("Codi SNOMED: ");
-    String estat = vista.demana("Nou estat: ");
+        String codi = vista.demana("Codi SNOMED: ");
+        String estat = vista.demana("Nou estat: ");
 
-    Pacient pacient = gestiopacients.findBydniNie(dni);
+        Pacient pacient = gestiopacients.findBydniNie(dni);
 
-    if (pacient == null) {
-        vista.mostraError("Pacient no trobat");
-    } else if (gestiopacients.updateStatus(pacient.getIdPatient(), codi, estat)) {
-        vista.mostraMissatge("Estat modificat correctament");
-    } else {
-        vista.mostraError("No s'ha pogut modificar l'estat");
+        if (pacient == null) {
+            vista.mostraError("Pacient no trobat");
+
+        } else if (gestiopacients.updateStatus(
+                pacient.getIdPatient(), codi, estat)) {
+
+            vista.mostraMissatge("Estat modificat correctament");
+
+        } else {
+            vista.mostraError("No s'ha pogut modificar l'estat");
+        }
     }
-}
 }

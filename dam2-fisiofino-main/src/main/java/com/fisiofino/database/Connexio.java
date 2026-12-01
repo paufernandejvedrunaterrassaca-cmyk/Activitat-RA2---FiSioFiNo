@@ -1,4 +1,3 @@
-
 package com.fisiofino.database;
 
 import java.io.FileInputStream;
@@ -37,9 +36,7 @@ public class Connexio {
         config.setJdbcUrl(properties.getProperty("DB_URL"));
         config.setUsername(properties.getProperty("DB_USER"));
         config.setPassword(properties.getProperty("DB_PASSWORD"));
-        config.setMaximumPoolSize(
-                Integer.parseInt(properties.getProperty("DB_MAX_POOL"))
-        );
+        config.setMaximumPoolSize(Integer.parseInt(properties.getProperty("DB_MAX_POOL")));
 
         dataSource = new HikariDataSource(config);
     }

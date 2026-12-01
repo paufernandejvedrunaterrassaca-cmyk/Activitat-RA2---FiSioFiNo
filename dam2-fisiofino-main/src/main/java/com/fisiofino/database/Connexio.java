@@ -1,3 +1,4 @@
+
 package com.fisiofino.database;
 
 import java.io.FileInputStream;
@@ -21,14 +22,13 @@ public class Connexio {
      ********************/
 
     /**
-     * Inicia el pool de connexions amb el fitxer de configuració EXTERN (fora del jar).
+     * Inicia el pool de connexions amb el fitxer de configuració extern.
      *
-     * @param connPropertiesPath ruta del fitxer conn.properties (absoluta o relativa al directori de
-     *                           treball). Conté DB_URL, DB_USER, DB_PASSWORD i DB_MAX_POOL; com que
-     *                           inclou la contrasenya, no s'ha de pujar al repositori.
+     * @param connPropertiesPath ruta del fitxer conn.properties.
      */
     public static void iniciaConnexio(String connPropertiesPath) throws IOException {
         Properties properties = new Properties();
+
         try (FileInputStream input = new FileInputStream(connPropertiesPath)) {
             properties.load(input);
         }
@@ -37,7 +37,10 @@ public class Connexio {
         config.setJdbcUrl(properties.getProperty("DB_URL"));
         config.setUsername(properties.getProperty("DB_USER"));
         config.setPassword(properties.getProperty("DB_PASSWORD"));
-        config.setMaximumPoolSize(Integer.parseInt(properties.getProperty("DB_MAX_POOL")));
+        config.setMaximumPoolSize(
+                Integer.parseInt(properties.getProperty("DB_MAX_POOL"))
+        );
+
         dataSource = new HikariDataSource(config);
     }
 
@@ -46,9 +49,8 @@ public class Connexio {
     }
 
     public static void tancaConnexio() {
-    if (dataSource != null && !dataSource.isClosed()) {
-        dataSource.close();
+        if (dataSource != null && !dataSource.isClosed()) {
+            dataSource.close();
+        }
     }
-}
-
 }
